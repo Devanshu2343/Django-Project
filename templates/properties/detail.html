@@ -1,0 +1,163 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ property.title }} - Real Estate{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8">
+        <!-- Image Gallery -->
+        {% if images %}
+            <div id="propertyCarousel" class="carousel slide mb-4" data-bs-ride="carousel">
+                <div class="carousel-inner">
+                    {% for image in images %}
+                        <div class="carousel-item {% if forloop.first %}active{% endif %}">
+                            <img src="{{ image.image.url }}" class="d-block w-100" alt="{{ image.caption|default:property.title }}" style="height: 500px; object-fit: cover;">
+                        </div>
+                    {% endfor %}
+                </div>
+                <button class="carousel-control-prev" type="button" data-bs-target="#propertyCarousel" data-bs-slide="prev">
+                    <span class="carousel-control-prev-icon"></span>
+                </button>
+                <button class="carousel-control-next" type="button" data-bs-target="#propertyCarousel" data-bs-slide="next">
+                    <span class="carousel-control-next-icon"></span>
+                </button>
+            </div>
+        {% else %}
+            <div class="bg-secondary d-flex align-items-center justify-content-center mb-4" style="height: 500px;">
+                <i class="bi bi-house text-white" style="font-size: 5rem;"></i>
+            </div>
+        {% endif %}
+
+        <!-- Property Details -->
+        <div class="card mb-4">
+            <div class="card-body">
+                <h1 class="card-title">{{ property.title }}</h1>
+                <p class="text-muted"><i class="bi bi-geo-alt"></i> {{ property.address }}</p>
+                
+                <div class="row mb-3">
+                    <div class="col-md-3">
+                        <strong><i class="bi bi-door-closed"></i> Bedrooms:</strong> {{ property.bedrooms }}
+                    </div>
+                    <div class="col-md-3">
+                        <strong><i class="bi bi-droplet"></i> Bathrooms:</strong> {{ property.bathrooms }}
+                    </div>
+                    <div class="col-md-3">
+                        <strong><i class="bi bi-rulers"></i> Size:</strong> {{ property.size|floatformat:0 }} sq ft
+                    </div>
+                    <div class="col-md-3">
+                        <strong>Type:</strong> {{ property.property_type|default:"N/A" }}
+                    </div>
+                </div>
+                
+                <hr>
+                
+                <h5>Description</h5>
+                <p>{{ property.description|linebreaks }}</p>
+            </div>
+        </div>
+
+        <!-- Google Maps -->
+        {% if property.latitude and property.longitude %}
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h5 class="card-title">Location</h5>
+                    <!-- <iframe
+                        width="100%"
+                        height="400"
+                        style="border:0"
+                        loading="lazy"
+                        allowfullscreen
+                        referrerpolicy="no-referrer-when-downgrade"
+                        src="https://www.google.com/maps/embed/v1/place?key=AIzaSyAJvQmBtBZKpKbY3KAeCJAibIgwH-uOeTM&q={{ property.latitude }},{{ property.longitude }}">
+                    </iframe> -->
+                    <p class="text-muted small mt-2">
+                        <a href="https://www.google.com/maps/search/?api=1&query={{ property.latitude }},{{ property.longitude }}" target="_blank" class="text-decoration-none">
+                            <i class="bi bi-geo-alt"></i> Open in Google Maps
+                        </a>
+                    </p>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="col-md-4">
+        <!-- Price and Status -->
+        <div class="card mb-4">
+            <div class="card-body text-center">
+                <h2 class="text-primary mb-3">Rs{{ property.price|floatformat:0 }}</h2>
+                <span class="badge bg-{% if property.status == 'available' %}success{% elif property.status == 'sold' %}danger{% else %}warning{% endif %} fs-6 mb-3">
+                    {{ property.get_status_display }}
+                </span>
+                
+                {% if user.is_authenticated %}
+                    {% if user.is_buyer %}
+                        <div class="d-grid gap-2">
+                            {% if is_favorited %}
+                                <a href="{% url 'favorites:remove' property.pk %}" class="btn btn-outline-danger">
+                                    <i class="bi bi-heart-fill"></i> Remove from Favorites
+                                </a>
+                            {% else %}
+                                <a href="{% url 'favorites:add' property.pk %}" class="btn btn-outline-danger">
+                                    <i class="bi bi-heart"></i> Add to Favorites
+                                </a>
+                            {% endif %}
+                            <a href="{% url 'bookings:request_visit' property.pk %}" class="btn btn-primary">
+                                <i class="bi bi-calendar-check"></i> Request Visit
+                            </a>
+                        </div>
+                    {% elif user.is_agent and property.agent == user %}
+                        <div class="d-grid gap-2">
+                            <a href="{% url 'properties:update' property.pk %}" class="btn btn-primary">
+                                <i class="bi bi-pencil"></i> Edit Property
+                            </a>
+                            <a href="{% url 'properties:delete' property.pk %}" class="btn btn-danger">
+                                <i class="bi bi-trash"></i> Delete Property
+                            </a>
+                        </div>
+                    {% elif user.is_admin %}
+                        <div class="d-grid gap-2">
+                            <a href="{% url 'properties:update' property.pk %}" class="btn btn-primary">
+                                <i class="bi bi-pencil"></i> Edit Property
+                            </a>
+                            <a href="{% url 'properties:delete' property.pk %}" class="btn btn-danger">
+                                <i class="bi bi-trash"></i> Delete Property
+                            </a>
+                        </div>
+                    {% endif %}
+                {% else %}
+                    <div class="alert alert-info">
+                        <a href="{% url 'accounts:login' %}">Login</a> to request a visit or save to favorites.
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Agent Information -->
+        <div class="card">
+            <div class="card-body">
+                <h5 class="card-title">Property Agent</h5>
+                <div class="d-flex align-items-center mb-3">
+                    {% if property.agent.profile_picture %}
+                        <img src="{{ property.agent.profile_picture.url }}" class="rounded-circle me-3" width="60" height="60" alt="{{ property.agent.get_full_name|default:property.agent.username }}">
+                    {% else %}
+                        <div class="bg-secondary rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 60px; height: 60px;">
+                            <i class="bi bi-person text-white fs-4"></i>
+                        </div>
+                    {% endif %}
+                    <div>
+                        <h6 class="mb-0">{{ property.agent.get_full_name|default:property.agent.username }}</h6>
+                        <small class="text-muted">{{ property.agent.email }}</small>
+                    </div>
+                </div>
+                {% if property.agent.phone_number %}
+                    <p><i class="bi bi-telephone"></i> {{ property.agent.phone_number }}</p>
+                {% endif %}
+                {% if property.agent.bio %}
+                    <p class="text-muted">{{ property.agent.bio|truncatewords:20 }}</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

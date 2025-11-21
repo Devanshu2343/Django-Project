@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+
+{% block title %}Visit Requests - Real Estate{% endblock %}
+
+{% block content %}
+<h1 class="mb-4"><i class="bi bi-calendar-check"></i> Visit Requests</h1>
+
+<!-- Status Filter -->
+<div class="mb-3">
+    <a href="{% url 'bookings:agent_visits' %}" class="btn btn-sm btn-outline-secondary">All</a>
+    <a href="{% url 'bookings:agent_visits' %}?status=pending" class="btn btn-sm btn-outline-warning">Pending</a>
+    <a href="{% url 'bookings:agent_visits' %}?status=accepted" class="btn btn-sm btn-outline-success">Accepted</a>
+    <a href="{% url 'bookings:agent_visits' %}?status=declined" class="btn btn-sm btn-outline-danger">Declined</a>
+</div>
+
+{% if page_obj %}
+    <div class="table-responsive">
+        <table class="table table-striped">
+            <thead>
+                <tr>
+                    <th>Property</th>
+                    <th>Buyer</th>
+                    <th>Email</th>
+                    <th>Date</th>
+                    <th>Time</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for visit in page_obj %}
+                    <tr>
+                        <td>
+                            <a href="{% url 'properties:detail' visit.property.pk %}">{{ visit.property.title }}</a>
+                        </td>
+                        <td>{{ visit.buyer.get_full_name|default:visit.buyer.username }}</td>
+                        <td>{{ visit.buyer.email }}</td>
+                        <td>{{ visit.preferred_date }}</td>
+                        <td>{{ visit.preferred_time }}</td>
+                        <td>
+                            <span class="badge bg-{% if visit.status == 'pending' %}warning{% elif visit.status == 'accepted' %}success{% else %}danger{% endif %}">
+                                {{ visit.get_status_display }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if visit.status == 'pending' %}
+                                <a href="{% url 'bookings:accept_visit' visit.pk %}" class="btn btn-sm btn-success" onclick="return confirm('Accept this visit request?')">Accept</a>
+                                <a href="{% url 'bookings:decline_visit' visit.pk %}" class="btn btn-sm btn-danger" onclick="return confirm('Decline this visit request?')">Decline</a>
+                            {% else %}
+                                <span class="text-muted">Processed</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% if visit.message %}
+                        <tr>
+                            <td colspan="7" class="text-muted small">
+                                <strong>Message:</strong> {{ visit.message }}
+                            </td>
+                        </tr>
+                    {% endif %}
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Pagination -->
+    {% if page_obj.has_other_pages %}
+        <nav aria-label="Page navigation">
+            <ul class="pagination justify-content-center">
+                {% if page_obj.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if request.GET.status %}&status={{ request.GET.status }}{% endif %}">Previous</a>
+                    </li>
+                {% endif %}
+                <li class="page-item active">
+                    <span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+                </li>
+                {% if page_obj.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if request.GET.status %}&status={{ request.GET.status }}{% endif %}">Next</a>
+                    </li>
+                {% endif %}
+            </ul>
+        </nav>
+    {% endif %}
+{% else %}
+    <div class="alert alert-info">
+        <h4>No visit requests</h4>
+        <p>You haven't received any visit requests yet.</p>
+    </div>
+{% endif %}
+{% endblock %}
+

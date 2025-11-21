@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+
+{% block title %}{{ action }} Property - Real Estate{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card shadow">
+            <div class="card-body">
+                <h2 class="card-title mb-4">{{ action }} Property</h2>
+                
+                <form method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    {{ form|crispy }}
+                    
+                    {% if action == 'Update' %}
+                        <div class="mb-3">
+                            <label class="form-label">Additional Images</label>
+                            <input type="file" name="images" class="form-control" multiple accept="image/*">
+                            <small class="form-text text-muted">You can upload multiple images at once.</small>
+                        </div>
+                        
+                        {% if images %}
+                            <div class="mb-3">
+                                <label class="form-label">Current Images</label>
+                                <div class="row">
+                                    {% for image in images %}
+                                        <div class="col-md-3 mb-2">
+                                            <div class="position-relative">
+                                                <img src="{{ image.image.url }}" class="img-thumbnail" style="width: 100%; height: 150px; object-fit: cover;">
+                                                <form method="post" action="{% url 'properties:delete_image' image.pk %}" class="position-absolute top-0 end-0 m-1">
+                                                    {% csrf_token %}
+                                                    <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Are you sure?')">
+                                                        <i class="bi bi-x"></i>
+                                                    </button>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        {% endif %}
+                    {% else %}
+                        <div class="mb-3">
+                            <label class="form-label">Property Images</label>
+                            <input type="file" name="images" class="form-control" multiple accept="image/*" required>
+                            <small class="form-text text-muted">You can upload multiple images at once. First image will be primary.</small>
+                        </div>
+                    {% endif %}
+                    
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{% if property %}{% url 'properties:detail' property.pk %}{% else %}{% url 'properties:list' %}{% endif %}" class="btn btn-secondary">Cancel</a>
+                        <button type="submit" class="btn btn-primary">{{ action }} Property</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

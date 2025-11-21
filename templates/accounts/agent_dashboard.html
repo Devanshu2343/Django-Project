@@ -1,0 +1,94 @@
+{% extends 'base.html' %}
+
+{% block title %}Agent Dashboard - Real Estate{% endblock %}
+
+{% block content %}
+<h1 class="mb-4"><i class="bi bi-speedometer2"></i> Agent Dashboard</h1>
+
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card text-white bg-primary">
+            <div class="card-body">
+                <h5 class="card-title">My Properties</h5>
+                <h2>{{ total_properties }}</h2>
+                <a href="{% url 'properties:create' %}" class="btn btn-light btn-sm mt-2">Add New</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-white bg-warning">
+            <div class="card-body">
+                <h5 class="card-title">Pending Requests</h5>
+                <h2>{{ pending_requests }}</h2>
+                <a href="{% url 'bookings:agent_visits' %}" class="btn btn-light btn-sm mt-2">View All</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-white bg-success">
+            <div class="card-body">
+                <h5 class="card-title">Recent Requests</h5>
+                <h2>{{ visit_requests|length }}</h2>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5>My Properties</h5>
+            </div>
+            <div class="card-body">
+                {% if my_properties %}
+                    <div class="list-group">
+                        {% for property in my_properties|slice:":5" %}
+                            <a href="{% url 'properties:detail' property.pk %}" class="list-group-item list-group-item-action">
+                                <div class="d-flex w-100 justify-content-between">
+                                    <h6 class="mb-1">{{ property.title }}</h6>
+                                    <small class="text-muted">Rs{{ property.price }}</small>
+                                </div>
+                                <small class="text-muted">{{ property.status|title }}</small>
+                            </a>
+                        {% endfor %}
+                    </div>
+                    <a href="{% url 'properties:list' %}" class="btn btn-sm btn-primary mt-2">View All Properties</a>
+                {% else %}
+                    <p>You haven't added any properties yet.</p>
+                    <a href="{% url 'properties:create' %}" class="btn btn-primary">Add Your First Property</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5>Recent Visit Requests</h5>
+            </div>
+            <div class="card-body">
+                {% if visit_requests %}
+                    <div class="list-group">
+                        {% for visit in visit_requests %}
+                            <div class="list-group-item">
+                                <div class="d-flex w-100 justify-content-between">
+                                    <h6 class="mb-1">{{ visit.property.title }}</h6>
+                                    <span class="badge bg-{% if visit.status == 'pending' %}warning{% elif visit.status == 'accepted' %}success{% else %}danger{% endif %}">
+                                        {{ visit.status|title }}
+                                    </span>
+                                </div>
+                                <p class="mb-1">Buyer: {{ visit.buyer.get_full_name|default:visit.buyer.username }}</p>
+                                <small>{{ visit.preferred_date }} at {{ visit.preferred_time }}</small>
+                            </div>
+                        {% endfor %}
+                    </div>
+                    <a href="{% url 'bookings:agent_visits' %}" class="btn btn-sm btn-primary mt-2">View All Requests</a>
+                {% else %}
+                    <p>No visit requests yet.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
